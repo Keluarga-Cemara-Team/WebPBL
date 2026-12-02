@@ -108,6 +108,7 @@ class FirestoreAssessmentRepository(IAssessmentRepository):
         return RespondentAssessment(
             id=doc_id,
             person_id=str(data.get("person_id") or doc_id),
+            user_id=str(data.get("user_id")).strip() if data.get("user_id") else None,
             full_name=data.get("full_name", "Responden"),
             age=float(data.get("age", 28.0)),
             gender=data.get("gender", "Male"),
