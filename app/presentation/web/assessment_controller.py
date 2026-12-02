@@ -273,7 +273,7 @@ def api_predict():
                 except (ValueError, TypeError):
                     raise ValueError(f"Field numerik '{field}' harus berupa angka yang valid.")
 
-        saved_entity, ml_result = submit_uc.execute(payload)
+        saved_entity, ml_result = submit_uc.execute(payload, preserve_missing_for_ml=True)
         resp = jsonify({
             "status": "success",
             "data": saved_entity.to_dict(),

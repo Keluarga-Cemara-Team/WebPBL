@@ -17,10 +17,10 @@ class SQLiteAssessmentRepository(IAssessmentRepository):
     def save(self, assessment: RespondentAssessment) -> RespondentAssessment:
         query = """
             INSERT INTO assessments (
-                full_name, role, work_hours, sleep_hours,
+                user_id, full_name, role, work_hours, sleep_hours,
                 stress_level, workload_feeling, physical_fatigue,
                 notes, burnout_score, burnout_level, recommendation
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """
         # Konversi level stres kategori string ke integer (skala 1-5) untuk SQLite
         raw_stress = assessment.stress_level
@@ -36,6 +36,7 @@ class SQLiteAssessmentRepository(IAssessmentRepository):
         work_hours = getattr(assessment, "work_hours", None) or getattr(assessment, "work_hours_per_week", 40.0)
 
         params = (
+            assessment.user_id,
             assessment.full_name,
             assessment.role,
             work_hours,
@@ -111,7 +112,7 @@ class SQLiteAssessmentRepository(IAssessmentRepository):
 
         query = """
             UPDATE assessments SET
-                person_id = ?, full_name = ?, age = ?, gender = ?, country = ?, occupation = ?, role = ?,
+                person_id = ?, user_id = ?, full_name = ?, age = ?, gender = ?, country = ?, occupation = ?, role = ?,
                 education_level = ?, employment_status = ?, monthly_income_usd = ?, remote_work = ?,
                 work_hours = ?, work_hours_per_week = ?, job_satisfaction = ?, work_life_balance = ?,
                 productivity_score = ?, absenteeism_days = ?, sleep_hours = ?, sleep_quality = ?,
@@ -140,7 +141,7 @@ class SQLiteAssessmentRepository(IAssessmentRepository):
 
         query = """
             INSERT INTO assessments (
-                person_id, full_name, age, gender, country, occupation, role,
+                person_id, user_id, full_name, age, gender, country, occupation, role,
                 education_level, employment_status, monthly_income_usd, remote_work,
                 work_hours, work_hours_per_week, job_satisfaction, work_life_balance,
                 productivity_score, absenteeism_days, sleep_hours, sleep_quality,
@@ -155,7 +156,7 @@ class SQLiteAssessmentRepository(IAssessmentRepository):
             ) VALUES (
                 ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                 ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                ?, ?, ?, ?, ?, ?, ?, ?, ?
+                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
             )
         """
         rows = [self._entity_to_db_tuple(a) for a in assessments]
@@ -184,6 +185,7 @@ class SQLiteAssessmentRepository(IAssessmentRepository):
 
         return (
             a.person_id or "",
+            a.user_id,
             a.full_name or "Responden",
             float(a.age or 28.0),
             a.gender or "Male",
@@ -287,6 +289,7 @@ class SQLiteAssessmentRepository(IAssessmentRepository):
         return RespondentAssessment(
             id=row_id,
             person_id=person_id,
+            user_id=str(row["user_id"]).strip() if "user_id" in keys and row["user_id"] else None,
             full_name=str(row["full_name"]) if "full_name" in keys and row["full_name"] is not None else "Responden",
             age=float(row["age"]) if "age" in keys and row["age"] is not None else 28.0,
             gender=str(row["gender"]) if "gender" in keys and row["gender"] is not None else "Male",

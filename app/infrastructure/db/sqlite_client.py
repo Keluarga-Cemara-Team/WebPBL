@@ -26,6 +26,7 @@ class SQLiteClient:
         """Membuat tabel assessments dan users serta memigrasikan kolom yang belum ada"""
         schema_columns = {
             "person_id": "TEXT",
+            "user_id": "TEXT",
             "full_name": "TEXT DEFAULT 'Responden'",
             "age": "REAL DEFAULT 28.0",
             "gender": "TEXT DEFAULT 'Male'",
