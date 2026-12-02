@@ -67,6 +67,127 @@ class HttpMLPredictorService(IMLPredictorService):
         return pipeline, metadata
 
     @classmethod
+    def _enrich_correlated_features(
+        cls,
+        normalized_features: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """
+        Estimasi fitur klinis/beban kerja yang berkorelasi untuk payload parsial (Mobile API)
+        hanya bila fitur tersebut tidak disediakan, agar model 30-fitur tetap responsif
+        terhadap indikator utama survei (Stress_Level, Mood_Score, Sleep_Hours, Sleep_Quality).
+        Fitur yang sudah diisi (misal dari Form Web 40 kolom) tidak pernah ditimpa.
+        """
+        enriched = dict(normalized_features)
+
+        def _is_missing(norm_key: str) -> bool:
+            val = enriched.get(norm_key)
+            if val is None:
+                return True
+            if isinstance(val, str) and (
+                val.strip() == "" or val.strip().lower() in {"nan", "null", "none"}
+            ):
+                return True
+            return False
+
+        def _get_float(norm_key: str) -> Optional[float]:
+            if _is_missing(norm_key):
+                return None
+            try:
+                return float(enriched[norm_key])
+            except (ValueError, TypeError):
+                return None
+
+        stress_raw = str(enriched.get("stresslevel") or "").strip().lower()
+        sleep_quality_raw = str(enriched.get("sleepquality") or "").strip().lower()
+        mood = _get_float("moodscore")
+        sleep_hrs = _get_float("sleephours")
+        screen_hrs = _get_float("screentimehours")
+        coffee = _get_float("coffeecupsperday")
+
+        has_survey_signal = any(
+            x is not None for x in (mood, sleep_hrs, screen_hrs)
+        ) or stress_raw in {"low", "moderate", "high"}
+        if not has_survey_signal:
+            return enriched
+
+        # 1. Anxiety_Score (0-100): berkorelasi dengan stress_level, sleep_hours, coffee, mood
+        if _is_missing("anxietyscore"):
+            anx = 78.0 if stress_raw == "high" else (48.0 if stress_raw == "moderate" else 20.0)
+            if sleep_hrs is not None:
+                if sleep_hrs < 5.0:
+                    anx += 12.0
+                elif sleep_hrs < 6.5:
+                    anx += 5.0
+                elif sleep_hrs >= 7.5:
+                    anx -= 6.0
+            if mood is not None:
+                if mood <= 30.0:
+                    anx += 10.0
+                elif mood >= 75.0:
+                    anx -= 8.0
+            if coffee is not None and coffee >= 4:
+                anx += 5.0
+            enriched["anxietyscore"] = round(min(max(anx, 5.0), 98.0), 1)
+
+        # 2. Depression_Score (0-100): berkorelasi kuat dengan mood_score, sleep_quality, stress_level
+        if _is_missing("depressionscore"):
+            if mood is not None:
+                dep = 95.0 - (mood * 0.85)
+            else:
+                dep = 72.0 if stress_raw == "high" else (42.0 if stress_raw == "moderate" else 18.0)
+            if sleep_quality_raw == "poor":
+                dep += 10.0
+            elif sleep_quality_raw == "excellent":
+                dep -= 8.0
+            if stress_raw == "high":
+                dep += 8.0
+            elif stress_raw == "low":
+                dep -= 6.0
+            enriched["depressionscore"] = round(min(max(dep, 5.0), 98.0), 1)
+
+        # 3. Emotional_Stability (0-100): sejajar dengan mood_score & berlawanan dengan stress
+        if _is_missing("emotionalstability") and mood is not None:
+            stab = mood
+            if stress_raw == "high":
+                stab -= 10.0
+            elif stress_raw == "low":
+                stab += 6.0
+            enriched["emotionalstability"] = round(min(max(stab, 5.0), 98.0), 1)
+
+        # 4. Chronic_Stress (Yes/No)
+        if _is_missing("chronicstress"):
+            is_chronic = (
+                stress_raw == "high"
+                and (
+                    (sleep_hrs is not None and sleep_hrs < 5.5)
+                    or (mood is not None and mood < 40.0)
+                    or sleep_quality_raw == "poor"
+                )
+            )
+            enriched["chronicstress"] = "Yes" if is_chronic else "No"
+
+        # 5. Work_Life_Balance, Job_Satisfaction, Life_Satisfaction (1-10)
+        if _is_missing("worklifebalance"):
+            wlb = 2.5 if stress_raw == "high" else (5.5 if stress_raw == "moderate" else 8.0)
+            if screen_hrs is not None and screen_hrs >= 10.0:
+                wlb -= 1.0
+            if sleep_hrs is not None and sleep_hrs < 5.5:
+                wlb -= 0.8
+            enriched["worklifebalance"] = round(min(max(wlb, 1.0), 10.0), 1)
+
+        if _is_missing("jobsatisfaction"):
+            js = 2.5 if stress_raw == "high" else (5.5 if stress_raw == "moderate" else 8.2)
+            if mood is not None:
+                js = (js + (1.0 + mood / 11.1)) / 2.0
+            enriched["jobsatisfaction"] = round(min(max(js, 1.0), 10.0), 1)
+
+        if _is_missing("lifesatisfaction") and mood is not None:
+            ls = 1.0 + (mood / 100.0) * 8.5
+            enriched["lifesatisfaction"] = round(min(max(ls, 1.0), 10.0), 1)
+
+        return enriched
+
+    @classmethod
     def _build_pipeline_input_frame(
         cls,
         features: Dict[str, Any],
@@ -74,9 +195,9 @@ class HttpMLPredictorService(IMLPredictorService):
     ) -> pd.DataFrame:
         feature_columns = metadata.get("feature_columns") or []
         numeric_set = {cls._normalize_key(col) for col in (metadata.get("numeric_columns") or [])}
-        normalized_features = {
+        normalized_features = cls._enrich_correlated_features({
             cls._normalize_key(key): val for key, val in (features or {}).items()
-        }
+        })
 
         row_data: Dict[str, Any] = {}
         for col in feature_columns:

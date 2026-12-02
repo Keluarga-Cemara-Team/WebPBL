@@ -51,6 +51,14 @@
                     <code style="font-weight: bold;">{{ item.person_id or item.id }}</code>
                 </li>
                 <li class="pma-list-item">
+                    <span>User_ID:</span>
+                    {% if item.user_id %}
+                    <code style="font-weight: bold; color: #235a81;">{{ item.user_id }}</code>
+                    {% else %}
+                    <span style="color: #888;">- (Input Web Admin)</span>
+                    {% endif %}
+                </li>
+                <li class="pma-list-item">
                     <span>Burnout_Score:</span>
                     <strong style="font-size: 18px; font-family: monospace; color: #235a81;">
                         {{ item.burnout_score if item.burnout_score is not none else '-' }} / 100
