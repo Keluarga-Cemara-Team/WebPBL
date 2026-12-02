@@ -42,6 +42,7 @@
                     </th>
                     <th style="width: 80px; text-align: center;">Aksi</th>
                     <th>Person_ID</th>
+                    <th>User_ID</th>
                     <th>Nama Responden</th>
                     <th>Age / Gender</th>
                     <th>Occupation</th>
@@ -66,6 +67,13 @@
                         <button type="button" class="pma-action-link" style="background: none; border: none; cursor: pointer; padding: 0 4px; font-size: 13px; color: #cc0000;" title="Hapus Data Responden Ini" onclick="deleteSingle('{{ row.id }}', '{{ row.full_name|replace("'", "\\'") }}')">🗑️</button>
                     </td>
                     <td style="font-family: monospace; color: #777;">{{ row.person_id or row.id[:8] }}</td>
+                    <td style="font-family: monospace; font-size: 11px;">
+                        {% if row.user_id %}
+                        <code title="{{ row.user_id }}" style="color: #235a81;">{{ row.user_id }}</code>
+                        {% else %}
+                        <span style="color: #aaa;">-</span>
+                        {% endif %}
+                    </td>
                     <td style="font-weight: 600; color: #235a81;">
                         <a href="{{ url_for('assessment.detail', assessment_id=row.id) }}" style="color: inherit; text-decoration: none;">
                             {{ row.full_name }}
