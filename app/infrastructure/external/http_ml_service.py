@@ -89,14 +89,14 @@ class HttpMLPredictorService(IMLPredictorService):
 
             if norm_col in numeric_set:
                 if raw_val is None:
-                    row_data[col] = None
+                    row_data[col] = float("nan")
                 else:
                     try:
                         row_data[col] = float(raw_val)
                     except (ValueError, TypeError):
-                        row_data[col] = None
+                        row_data[col] = float("nan")
             else:
-                row_data[col] = str(raw_val) if raw_val is not None else None
+                row_data[col] = str(raw_val) if raw_val is not None else float("nan")
 
         return pd.DataFrame([row_data], columns=feature_columns)
 
@@ -217,14 +217,21 @@ class HttpMLPredictorService(IMLPredictorService):
         """
         Kalkulasi estimasi burnout berbasis korelasi atribut dari dataset mental_health_burnout_prediction_dataset.csv
         """
-        work_hours = float(f.get("work_hours_per_week", 40.0))
-        sleep_hours = float(f.get("sleep_hours", 7.0))
-        anxiety = float(f.get("anxiety_score", 30.0))
-        depression = float(f.get("depression_score", 25.0))
-        job_satisfaction = float(f.get("job_satisfaction", 6.0))
-        work_life_balance = float(f.get("work_life_balance", 5.0))
-        stress_level = str(f.get("stress_level", "Moderate")).lower()
-        chronic_stress = str(f.get("chronic_stress", "No")).lower() == "yes"
+        def _to_float(key: str, default: float) -> float:
+            try:
+                val = f.get(key)
+                return float(val) if val is not None and str(val).strip() != "" else default
+            except (ValueError, TypeError):
+                return default
+
+        work_hours = _to_float("work_hours_per_week", 40.0)
+        sleep_hours = _to_float("sleep_hours", 7.0)
+        anxiety = _to_float("anxiety_score", 30.0)
+        depression = _to_float("depression_score", 25.0)
+        job_satisfaction = _to_float("job_satisfaction", 6.0)
+        work_life_balance = _to_float("work_life_balance", 5.0)
+        stress_level = str(f.get("stress_level") or "Moderate").lower()
+        chronic_stress = str(f.get("chronic_stress") or "No").lower() == "yes"
 
         stress_weight = 30.0 if stress_level == "high" else (18.0 if stress_level == "moderate" else 8.0)
         if chronic_stress:

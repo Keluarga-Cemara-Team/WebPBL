@@ -13,7 +13,11 @@ class SubmitAssessmentUseCase:
         self.repository = repository
         self.ml_service = ml_service
 
-    def execute(self, raw: Dict[str, Any]) -> Tuple[RespondentAssessment, Dict[str, Any]]:
+    def execute(
+        self,
+        raw: Dict[str, Any],
+        preserve_missing_for_ml: bool = False,
+    ) -> Tuple[RespondentAssessment, Dict[str, Any]]:
         # Helper untuk parsing float & int aman
         def _f(key, default):
             try:
@@ -74,8 +78,24 @@ class SubmitAssessmentUseCase:
         # 2. Validasi Domain Rules
         assessment.validate()
 
-        # 3. Minta Prediksi dari ML Service (MachineLearningPBL)
-        features_payload = assessment.to_dict()
+        # 3. Minta Prediksi dari ML Service (MachineLearningPBL / Pipeline Model Final)
+        if preserve_missing_for_ml:
+            # Untuk payload parsial (misal dari Mobile API), hanya kirim atribut yang
+            # benar-benar diisi agar fitur kosong ditangani oleh SimpleImputer (mean/modus)
+            # pada pipeline model ML, bukan tertimpa nilai default hardcoded.
+            features_payload: Dict[str, Any] = {}
+            for key, val in (raw or {}).items():
+                if val is None:
+                    continue
+                if isinstance(val, str) and val.strip() == "":
+                    continue
+                features_payload[key] = val
+            if "work_hours_per_week" not in features_payload and "work_hours" in features_payload:
+                features_payload["work_hours_per_week"] = features_payload["work_hours"]
+            if "occupation" not in features_payload and "role" in features_payload:
+                features_payload["occupation"] = features_payload["role"]
+        else:
+            features_payload = assessment.to_dict()
         ml_result = self.ml_service.predict_burnout(features_payload)
 
         # 4. Update Entity dengan Hasil Target ML (Validasi kontrak 3 kategori)
