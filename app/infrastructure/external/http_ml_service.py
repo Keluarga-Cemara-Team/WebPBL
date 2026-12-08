@@ -9,6 +9,9 @@ import joblib
 import pandas as pd
 
 from app.core.interfaces.ml_service import IMLPredictorService
+from app.infrastructure.external.ai_recommendation_service import (
+    WellnessRecommendationService,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -27,10 +30,14 @@ class HttpMLPredictorService(IMLPredictorService):
         ml_api_url: str,
         pipeline_path: Optional[Path] = None,
         metadata_path: Optional[Path] = None,
+        recommendation_service: Optional[WellnessRecommendationService] = None,
     ):
         self.ml_api_url = ml_api_url
         self.pipeline_path = Path(pipeline_path) if pipeline_path else None
         self.metadata_path = Path(metadata_path) if metadata_path else None
+        self.recommendation_service = (
+            recommendation_service or WellnessRecommendationService()
+        )
         self._cached_mtime: Optional[Tuple[float, float]] = None
         self._cached_pipeline: Any = None
         self._cached_metadata: Optional[Dict[str, Any]] = None
@@ -299,6 +306,31 @@ class HttpMLPredictorService(IMLPredictorService):
             "burnout_level": f"{predicted_risk} Risk",
         }
 
+    def _attach_personalized_recommendation(
+        self,
+        result: Dict[str, Any],
+        features: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        risk = str(result.get("burnout_risk") or "Moderate")
+        try:
+            score = float(result.get("burnout_score", 50.0))
+        except (ValueError, TypeError):
+            score = 50.0
+        category = str(
+            result.get("ai_wellness_recommendation")
+            or result.get("recommendation")
+            or "Take Regular Breaks"
+        )
+        personalized_text, rec_source = self.recommendation_service.generate(
+            features=features,
+            burnout_risk=risk,
+            burnout_score=score,
+            category_label=category,
+        )
+        result["personalized_recommendation"] = personalized_text
+        result["recommendation_source"] = rec_source
+        return result
+
     def predict_burnout(self, features: Dict[str, Any]) -> Dict[str, Any]:
         """
         Gunakan pipeline model final tersimpan bila ada; jika belum ada, fallback ke API HTTP atau estimasi.
@@ -307,7 +339,8 @@ class HttpMLPredictorService(IMLPredictorService):
             loaded = self._load_final_model()
             if loaded is not None:
                 pipeline, metadata = loaded
-                return self._predict_with_final_pipeline(features, pipeline, metadata)
+                result = self._predict_with_final_pipeline(features, pipeline, metadata)
+                return self._attach_personalized_recommendation(result, features)
         except Exception as err:
             logger.warning(f"Gagal memprediksi menggunakan pipeline model final: {err}")
 
@@ -325,13 +358,14 @@ class HttpMLPredictorService(IMLPredictorService):
                     result = json.loads(resp_body)
                     result["is_simulation"] = False
                     result.setdefault("prediction_source", "external_http_api")
-                    return result
+                    return self._attach_personalized_recommendation(result, features)
         except Exception as err:
             logger.info(
                 f"Koneksi ke MachineLearningPBL ({self.ml_api_url}) belum aktif ({err}). Menggunakan model estimasi dataset."
             )
 
-        return self._fallback_prediction(features)
+        result = self._fallback_prediction(features)
+        return self._attach_personalized_recommendation(result, features)
 
     @staticmethod
     def _fallback_prediction(f: Dict[str, Any]) -> Dict[str, Any]:

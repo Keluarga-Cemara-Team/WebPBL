@@ -18,13 +18,18 @@ class FirestoreAssessmentRepository(IAssessmentRepository):
         self.collection_name = "assessments"
 
     def save(self, assessment: RespondentAssessment) -> RespondentAssessment:
+        # Buat referensi dokumen lebih dulu agar doc_id tersedia sebelum serialisasi
+        col_ref = self.db.collection(self.collection_name)
+        new_doc_ref = col_ref.document()
+        assessment.id = new_doc_ref.id
+        if not assessment.person_id or str(assessment.person_id).strip().lower() in ("", "none", "null"):
+            assessment.person_id = f"PID-{new_doc_ref.id[:8].upper()}"
+
         data = assessment.to_dict()
         data["operator"] = "admin@localhost"
 
         # Simpan ke koleksi Firestore
-        col_ref = self.db.collection(self.collection_name)
-        new_doc_ref = col_ref.add(data)[1]  # add() returns (timestamp, doc_ref)
-        assessment.id = new_doc_ref.id
+        new_doc_ref.set(data)
 
         return assessment
 
@@ -76,10 +81,12 @@ class FirestoreAssessmentRepository(IAssessmentRepository):
 
         for a in assessments:
             doc_ref = col_ref.document()
+            a.id = doc_ref.id
+            if not a.person_id or str(a.person_id).strip().lower() in ("", "none", "null"):
+                a.person_id = f"PID-{doc_ref.id[:8].upper()}"
             data = a.to_dict()
             data["operator"] = "admin@localhost"
             batch.set(doc_ref, data)
-            a.id = doc_ref.id
             count += 1
             if count >= 450:
                 batch.commit()
@@ -105,9 +112,16 @@ class FirestoreAssessmentRepository(IAssessmentRepository):
             except Exception:
                 pass
 
+        raw_person_id = str(data.get("person_id") or "").strip()
+        resolved_person_id = (
+            raw_person_id
+            if raw_person_id and raw_person_id.lower() not in ("none", "null")
+            else doc_id
+        )
+
         return RespondentAssessment(
             id=doc_id,
-            person_id=str(data.get("person_id") or doc_id),
+            person_id=resolved_person_id,
             user_id=str(data.get("user_id")).strip() if data.get("user_id") else None,
             full_name=data.get("full_name", "Responden"),
             age=float(data.get("age", 28.0)),
@@ -150,5 +164,7 @@ class FirestoreAssessmentRepository(IAssessmentRepository):
             burnout_risk=data.get("burnout_risk") or data.get("burnout_level", "Moderate"),
             mental_health_status=data.get("mental_health_status", "Needs Attention"),
             ai_wellness_recommendation=data.get("ai_wellness_recommendation") or data.get("recommendation", "Take Regular Breaks"),
+            personalized_recommendation=data.get("personalized_recommendation"),
+            recommendation_source=data.get("recommendation_source"),
             created_at=created_at_dt
         )

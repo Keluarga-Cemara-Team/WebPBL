@@ -7,6 +7,9 @@ from app.infrastructure.db.sqlite_client import SQLiteClient
 from app.infrastructure.repositories.sqlite_assessment_repo import SQLiteAssessmentRepository
 from app.infrastructure.repositories.sqlite_user_repo import SQLiteUserRepository
 from app.infrastructure.external.http_ml_service import HttpMLPredictorService
+from app.infrastructure.external.ai_recommendation_service import (
+    WellnessRecommendationService,
+)
 
 def create_app(config_name="development"):
     """
@@ -77,11 +80,13 @@ def create_app(config_name="development"):
             admin_info = db_status["default_admin"]
             print(f">> [Database Checked] Akun Admin siap: {admin_info['username']} ({admin_info['email']})")
 
-    # Inisialisasi Service ML (Prioritas: Pipeline Model Final Tersimpan -> HTTP API -> Fallback)
+    # Inisialisasi Service ML & Generator Rekomendasi Personal Dinamis (Rule-Based)
+    recommendation_service = WellnessRecommendationService()
     ml_service = HttpMLPredictorService(
         app.config["ML_API_URL"],
         pipeline_path=app.config.get("FINAL_MODEL_PIPELINE_PATH"),
         metadata_path=app.config.get("FINAL_MODEL_METADATA_PATH"),
+        recommendation_service=recommendation_service,
     )
 
     # 2. Dependency Injection: Pasang ke app context untuk diakses Controller
