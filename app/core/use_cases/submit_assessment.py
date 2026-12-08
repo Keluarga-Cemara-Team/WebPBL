@@ -109,6 +109,8 @@ class SubmitAssessmentUseCase:
         assessment.burnout_risk = raw_risk
         assessment.mental_health_status = str(ml_result.get("mental_health_status") or "Needs Attention")
         assessment.ai_wellness_recommendation = str(ml_result.get("ai_wellness_recommendation") or ml_result.get("recommendation", "Take Regular Breaks"))
+        assessment.personalized_recommendation = ml_result.get("personalized_recommendation")
+        assessment.recommendation_source = ml_result.get("recommendation_source")
 
         # 5. Persist ke Database (Firestore / SQLite)
         saved_assessment = self.repository.save(assessment)
