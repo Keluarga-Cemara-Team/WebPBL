@@ -1,0 +1,273 @@
+{
+  "model_name": "Logistic Regression L2",
+  "saved_at": "2026-11-26T15:03:18+07:00",
+  "dataset_info": {
+    "dataset_name": "burnout_dataset1.csv",
+    "dataset_version": "v-e359bbca6cda",
+    "rows_received": 50000,
+    "rows_used": 50000,
+    "train_rows": 40000,
+    "validation_rows": 0,
+    "test_rows": 10000,
+    "final_training_outliers_removed": 0,
+    "target_column": "Burnout_Risk",
+    "labels": [
+      "Low",
+      "Moderate",
+      "High"
+    ],
+    "class_distribution": {
+      "Low": 25369,
+      "Moderate": 14780,
+      "High": 9851
+    }
+  },
+  "feature_columns": [
+    "Age",
+    "Monthly_Income_USD",
+    "Work_Hours_Per_Week",
+    "Job_Satisfaction",
+    "Work_Life_Balance",
+    "Sleep_Hours",
+    "Anxiety_Score",
+    "Depression_Score",
+    "Mood_Score",
+    "Emotional_Stability",
+    "Physical_Activity_Hours",
+    "Meditation_Minutes",
+    "Screen_Time_Hours",
+    "Social_Media_Hours",
+    "Gaming_Hours",
+    "Coffee_Cups_Per_Day",
+    "Life_Satisfaction",
+    "Productivity_Score",
+    "Absenteeism_Days",
+    "Remote_Work",
+    "Sleep_Quality",
+    "Stress_Level",
+    "Exercise_Frequency",
+    "Alcohol_Consumption",
+    "Smoking",
+    "Healthy_Diet",
+    "Chronic_Stress",
+    "Family_History_Mental_Illness",
+    "Therapy_Attendance",
+    "Support_System"
+  ],
+  "numeric_columns": [
+    "Age",
+    "Monthly_Income_USD",
+    "Work_Hours_Per_Week",
+    "Job_Satisfaction",
+    "Work_Life_Balance",
+    "Sleep_Hours",
+    "Anxiety_Score",
+    "Depression_Score",
+    "Mood_Score",
+    "Emotional_Stability",
+    "Physical_Activity_Hours",
+    "Meditation_Minutes",
+    "Screen_Time_Hours",
+    "Social_Media_Hours",
+    "Gaming_Hours",
+    "Coffee_Cups_Per_Day",
+    "Life_Satisfaction",
+    "Productivity_Score",
+    "Absenteeism_Days"
+  ],
+  "categorical_columns": [
+    "Remote_Work",
+    "Sleep_Quality",
+    "Stress_Level",
+    "Exercise_Frequency",
+    "Alcohol_Consumption",
+    "Smoking",
+    "Healthy_Diet",
+    "Chronic_Stress",
+    "Family_History_Mental_Illness",
+    "Therapy_Attendance",
+    "Support_System"
+  ],
+  "leakage_check": {
+    "passed": true,
+    "excluded_leakage_columns": [
+      "Burnout_Risk"
+    ]
+  },
+  "preprocessing": {
+    "numeric_imputation": "mean",
+    "categorical_imputation": "mode",
+    "outlier_handling": "none",
+    "encoding": "onehot",
+    "scaling": "standard"
+  },
+  "split_config": {
+    "validation_method": "cross_validation",
+    "validation_folds": 5,
+    "train_percent": 80,
+    "validation_percent": 0,
+    "test_percent": 20,
+    "deduplicate": true,
+    "random_state": 42
+  },
+  "evaluation_results": {
+    "validation_summary": {
+      "validation_method": "cross_validation",
+      "validation_folds": 5,
+      "raw_validation_metrics": {
+        "accuracy": 0.812975,
+        "f1_macro": 0.7935828738680494,
+        "precision_macro": 0.7982103943041122,
+        "recall_macro": 0.7899267614345313,
+        "training_time_seconds": 6.427367000000686
+      },
+      "fold_scores": [
+        {
+          "accuracy": 0.814875,
+          "f1_macro": 0.7963050475959145,
+          "fold": 1,
+          "precision_macro": 0.7997001331193297,
+          "recall_macro": 0.7935338402667407,
+          "train_rows": 32000,
+          "validation_rows": 8000
+        },
+        {
+          "accuracy": 0.8135,
+          "f1_macro": 0.7939486294920658,
+          "fold": 2,
+          "precision_macro": 0.7986862547237088,
+          "recall_macro": 0.7901201374771892,
+          "train_rows": 32000,
+          "validation_rows": 8000
+        },
+        {
+          "accuracy": 0.81225,
+          "f1_macro": 0.7924848176285134,
+          "fold": 3,
+          "precision_macro": 0.796040455149571,
+          "recall_macro": 0.7892866746981647,
+          "train_rows": 32000,
+          "validation_rows": 8000
+        },
+        {
+          "accuracy": 0.81175,
+          "f1_macro": 0.7910665992391697,
+          "fold": 4,
+          "precision_macro": 0.7978211498112865,
+          "recall_macro": 0.7857593103928521,
+          "train_rows": 32000,
+          "validation_rows": 8000
+        },
+        {
+          "accuracy": 0.8125,
+          "f1_macro": 0.7941092753845836,
+          "fold": 5,
+          "precision_macro": 0.798803978716665,
+          "recall_macro": 0.79093384433771,
+          "train_rows": 32000,
+          "validation_rows": 8000
+        }
+      ]
+    },
+    "final_test_metrics": {
+      "accuracy": 0.8218,
+      "precision_macro": 0.8069,
+      "recall_macro": 0.8002,
+      "f1_macro": 0.8032,
+      "raw_metrics": {
+        "accuracy": 0.8218,
+        "precision_macro": 0.8068766597907326,
+        "recall_macro": 0.8001638877442997,
+        "f1_macro": 0.8031797983358627
+      },
+      "confusion_matrix": [
+        [
+          4542,
+          532,
+          0
+        ],
+        [
+          514,
+          2130,
+          312
+        ],
+        [
+          0,
+          424,
+          1546
+        ]
+      ],
+      "prediction_distribution": {
+        "Low": 5056,
+        "Moderate": 3086,
+        "High": 1858
+      },
+      "sample_predictions": [
+        {
+          "row_index": 6989,
+          "actual": "Low",
+          "predicted": "Low",
+          "correct": true
+        },
+        {
+          "row_index": 14687,
+          "actual": "Low",
+          "predicted": "Moderate",
+          "correct": false
+        },
+        {
+          "row_index": 5997,
+          "actual": "Moderate",
+          "predicted": "Moderate",
+          "correct": true
+        },
+        {
+          "row_index": 4221,
+          "actual": "Low",
+          "predicted": "Low",
+          "correct": true
+        },
+        {
+          "row_index": 10298,
+          "actual": "Low",
+          "predicted": "Low",
+          "correct": true
+        },
+        {
+          "row_index": 42412,
+          "actual": "Moderate",
+          "predicted": "Moderate",
+          "correct": true
+        },
+        {
+          "row_index": 46418,
+          "actual": "Low",
+          "predicted": "Low",
+          "correct": true
+        },
+        {
+          "row_index": 49467,
+          "actual": "Low",
+          "predicted": "Low",
+          "correct": true
+        },
+        {
+          "row_index": 16474,
+          "actual": "Low",
+          "predicted": "Low",
+          "correct": true
+        },
+        {
+          "row_index": 8462,
+          "actual": "Low",
+          "predicted": "Low",
+          "correct": true
+        }
+      ]
+    }
+  },
+  "artifacts": {
+    "pipeline_path": "D:\\My Files\\File Penting\\MACHINE_LEARNING_WEB_WEB_WEB_REPO\\WebPBL\\data\\final_model\\pipeline.joblib",
+    "metadata_path": "D:\\My Files\\File Penting\\MACHINE_LEARNING_WEB_WEB_WEB_REPO\\WebPBL\\data\\final_model\\metadata.json"
+  }
+}

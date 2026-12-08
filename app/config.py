@@ -19,8 +19,17 @@ class Config:
     FINAL_MODEL_PIPELINE_PATH = FINAL_MODEL_DIR / "pipeline.joblib"
     FINAL_MODEL_METADATA_PATH = FINAL_MODEL_DIR / "metadata.json"
 
-    # Firebase Cloud Firestore Credentials
-    FIREBASE_CREDENTIALS_PATH = BASE_DIR / "serviceAccountKey.json"
+    # Firebase Cloud Firestore Credentials (mendukung file lokal & Render Secret Files)
+    _local_firebase_cred = BASE_DIR / "serviceAccountKey.json"
+    _render_firebase_cred = Path("/etc/secrets/serviceAccountKey.json")
+    FIREBASE_CREDENTIALS_PATH = Path(
+        os.getenv("FIREBASE_CREDENTIALS_PATH")
+        or (
+            _render_firebase_cred
+            if not _local_firebase_cred.exists() and _render_firebase_cred.exists()
+            else _local_firebase_cred
+        )
+    )
 
 class DevelopmentConfig(Config):
     DEBUG = True
