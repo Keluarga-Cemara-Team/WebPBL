@@ -61,6 +61,8 @@ class RespondentAssessment:
     burnout_risk: Optional[str] = None    # Low, Moderate, High
     mental_health_status: Optional[str] = None # Healthy, Needs Attention, Critical
     ai_wellness_recommendation: Optional[str] = None
+    personalized_recommendation: Optional[str] = None
+    recommendation_source: Optional[str] = None
     created_at: datetime = field(default_factory=datetime.now)
 
     # Aliases untuk kompatibilitas ke belakang (Backward Compatibility)
@@ -105,7 +107,7 @@ class RespondentAssessment:
         """Konversi entity ke dictionary"""
         return {
             "id": self.id,
-            "person_id": self.person_id or str(self.id),
+            "person_id": self.person_id or (str(self.id) if self.id is not None else None),
             "user_id": self.user_id,
             "full_name": self.full_name,
             "age": self.age,
@@ -150,6 +152,8 @@ class RespondentAssessment:
             "burnout_level": self.burnout_risk or "Moderate",
             "mental_health_status": self.mental_health_status,
             "ai_wellness_recommendation": self.ai_wellness_recommendation,
+            "personalized_recommendation": self.personalized_recommendation,
+            "recommendation_source": self.recommendation_source,
             "recommendation": self.ai_wellness_recommendation or "Maintain Healthy Routine",
             "created_at": self.created_at.strftime("%Y-%m-%d %H:%M:%S") if isinstance(self.created_at, datetime) else str(self.created_at)
         }
